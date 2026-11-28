@@ -43,11 +43,8 @@ site=get("sites/"+SITE)
 assert site["id"]==SITE and site["ssl_url"]==URL and site["name"]=="getyourmentor-demo-20261014", "Wrong site: abort"
 assert not any((site.get("build_settings") or {}).get("env",{}).get(k) for k in ["SUPABASE_URL","SUPABASE_SERVICE_ROLE_KEY","STRIPE_SECRET_KEY","RESEND_API_KEY"]), "Unexpected legacy service configuration"
 variables=get("accounts/"+site["account_id"]+"/env?site_id="+SITE)
-allowed={"DEPLOY_ENV","GETYOURMENTOR_ALLOW_DEMO","PAYMENT_PROVIDER","NEXT_PUBLIC_APP_URL","SESSION_SECRET","PLATFORM_COMMISSION_BPS",
-         "GYM_DEMO_SESSION_ENABLED","GYM_DEMO_SUPABASE_URL","GYM_DEMO_SUPABASE_PUBLISHABLE_KEY","GYM_DEMO_SUPABASE_SECRET_KEY",
-         "GYM_DEMO_SESSION_SECRET","GYM_DEMO_PURGE_SECRET"}
-assert {item["key"] for item in variables}==allowed, "Unexpected environment: abort"
-secret_names={"GYM_DEMO_SUPABASE_SECRET_KEY","GYM_DEMO_SESSION_SECRET","GYM_DEMO_PURGE_SECRET"}
+helpers.validate_demo_environment_keys({item["key"] for item in variables})
+secret_names={"GYM_DEMO_SUPABASE_SECRET_KEY","GYM_DEMO_SESSION_SECRET","GYM_DEMO_PURGE_SECRET","GYM_DEMO_STRIPE_TEST_SECRET_KEY"}
 env=dict(os.environ)
 for key in list(env):
     if key.startswith(("SUPABASE_","NEXT_PUBLIC_SUPABASE_","GYM_DEMO_","STRIPE_","RESEND_","LEGAL_")) or key in ["OPENAI_API_KEY","ANTHROPIC_API_KEY","GEMINI_API_KEY","GETYOURMENTOR_ACCEPTANCE_MODE"]: env.pop(key,None)

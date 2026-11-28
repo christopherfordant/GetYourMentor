@@ -3185,8 +3185,8 @@
         "docs/DEMO_PUBLIC_DEPLOYMENT_GAP_2026-11-16.md",
         "docs/DEMO_INTEGRATION_SITE_2026-11-22.md"
       ],
-      "blocker": "Le candidat local avec Checkout Stripe test est impl?ment? et contr?l?, mais GYM-D1.10 reste bloqu? : le site public r?pond toujours /demo 404 et son health indique supabase=false/stripe=false. L?identit? du contexte Netlify et la port?e des variables serveur de test ne sont pas v?rifi?es dans cette session.",
-      "next": "Apr?s acc?s Netlify en lecture et preuve du contexte de branche isol?, configurer uniquement les secrets de d?monstration, publier un aper?u, puis v?rifier le Checkout Stripe test r?el et le parcours public avant de fermer GYM-D1.10 ou GYM-D1.9."
+      "blocker": "Le domaine principal du site dédié répond toujours /demo 404 et checks.supabase=false / checks.stripe=false. L’alias branch deploy gym-demo-preview-20261117 répond /demo 200 et checks.supabase=true, mais il sert un ancien candidat sans Checkout Stripe test. GYM-D1.10 reste bloqué par l’absence de clé Stripe test dédiée et de recette Checkout réelle.",
+      "next": "Après validation réelle de GYM-D1.10 sur l’alias isolé, préparer la publication du candidat sur le domaine principal du site dédié, configurer uniquement les variables nécessaires de démonstration après revue de leurs contextes, puis vérifier HTTPS, le lien du portfolio et le parcours public. Ne pas publier avant la recette."
     },
     {
       "id": "GYM-D1.10",
@@ -3244,8 +3244,8 @@
         "docs/DEMO_RECRUTEUR_STRIPE_TEST_2026-11-22.md",
         "docs/DEMO_STRIPE_TEST_PREFLIGHT_2026-11-28.md"
       ],
-      "blocker": "Aucun connecteur Netlify ni CLI Netlify authentifi?e dans cette session. Le site public observ? renvoie /demo 404 et checks.supabase=false / checks.stripe=false. La port?e des variables de branche et les secrets d?di?s ne sont pas v?rifi?s. Aucune cl? ne doit ?tre demand?e dans la conversation.",
-      "next": "Obtenir un acc?s Netlify en lecture permettant d?identifier le site, la branche de d?ploiement et la port?e des variables. Apr?s confirmation de l?isolation, configurer via Netlify le secret sk_test d?di? et les seuls secrets Supabase de d?monstration serveur, d?ployer un aper?u puis ex?cuter la recette Checkout h?berg?e."
+      "blocker": "L’accès Netlify est vérifié et le secret GYM_DEMO_STRIPE_TEST_SECRET_KEY est maintenant limité à l’override de la branche gym-demo-preview-20261117. Le candidat local n’a pas encore été construit ni publié sur cet alias ; aucun Checkout Stripe hébergé n’a encore été exécuté. Le domaine principal reste ancien (/demo 404, supabase=false).",
+      "next": "Committer les changements ciblés après revue, exécuter le préflight/build et publier uniquement l’alias gym-demo-preview-20261117. Vérifier checks.supabase=true et checks.demoStripeTest=true, puis tester Checkout Stripe en mode test (succès, annulation, expiration, rejeu, persistance et absence de paiement live). Garder le ticket bloqué jusqu’à ces preuves."
     }
   ]
 }

@@ -12,6 +12,19 @@ import demo_deploy_helpers as helpers  # noqa: E402
 
 
 class DeployCommandTests(unittest.TestCase):
+    def test_demo_environment_allowlist_includes_a_server_side_stripe_test_key_only(self):
+        accepted = {
+            "DEPLOY_ENV", "GETYOURMENTOR_ALLOW_DEMO", "PAYMENT_PROVIDER", "NEXT_PUBLIC_APP_URL",
+            "SESSION_SECRET", "PLATFORM_COMMISSION_BPS", "GYM_DEMO_SESSION_ENABLED",
+            "GYM_DEMO_SUPABASE_URL", "GYM_DEMO_SUPABASE_PUBLISHABLE_KEY",
+            "GYM_DEMO_SUPABASE_SECRET_KEY", "GYM_DEMO_SESSION_SECRET", "GYM_DEMO_PURGE_SECRET",
+            "GYM_DEMO_STRIPE_TEST_SECRET_KEY",
+        }
+        helpers.validate_demo_environment_keys(accepted)
+
+        with self.assertRaisesRegex(ValueError, "Unexpected environment"):
+            helpers.validate_demo_environment_keys(accepted | {"STRIPE_SECRET_KEY"})
+
     def test_preview_build_config_pins_public_origin_to_the_isolated_alias(self):
         config = helpers.build_netlify_config(
             Path("C:/workspace/gym-next"),

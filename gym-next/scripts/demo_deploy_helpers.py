@@ -7,6 +7,20 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
+DEMO_ENVIRONMENT_KEYS = {
+    "DEPLOY_ENV", "GETYOURMENTOR_ALLOW_DEMO", "PAYMENT_PROVIDER", "NEXT_PUBLIC_APP_URL",
+    "SESSION_SECRET", "PLATFORM_COMMISSION_BPS", "GYM_DEMO_SESSION_ENABLED",
+    "GYM_DEMO_SUPABASE_URL", "GYM_DEMO_SUPABASE_PUBLISHABLE_KEY",
+    "GYM_DEMO_SUPABASE_SECRET_KEY", "GYM_DEMO_SESSION_SECRET", "GYM_DEMO_PURGE_SECRET",
+    "GYM_DEMO_STRIPE_TEST_SECRET_KEY",
+}
+
+
+def validate_demo_environment_keys(variable_names: set[str]) -> None:
+    if variable_names != DEMO_ENVIRONMENT_KEYS:
+        raise ValueError("Unexpected environment; demo deployment variables must match the explicit allowlist")
+
+
 def validate_deploy_mode(*, preview_mode: bool, prepared_mode: bool) -> None:
     if prepared_mode and not preview_mode:
         raise ValueError("Prepared artifacts are restricted to the isolated preview")

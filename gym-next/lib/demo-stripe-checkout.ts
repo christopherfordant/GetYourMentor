@@ -8,7 +8,7 @@ type JsonRecord = Record<string, unknown>;
 type DemoCheckoutStatus = "pending" | "paid" | "expired";
 
 export function isDemoStripeTestConfigured(env: NodeJS.ProcessEnv = process.env) {
-  return isDemoRecruiterEntryEnabled(env) && /^sk_test_[A-Za-z0-9_]+$/.test(env.GYM_DEMO_STRIPE_TEST_SECRET_KEY ?? "");
+  return isDemoRecruiterEntryEnabled(env) && /^(?:sk|rk)_test_[A-Za-z0-9_]+$/.test(env.GYM_DEMO_STRIPE_TEST_SECRET_KEY ?? "");
 }
 
 function stripeSecret(env: NodeJS.ProcessEnv) {

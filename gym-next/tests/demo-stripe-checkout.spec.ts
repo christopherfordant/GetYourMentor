@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { createDemoCheckoutSession, verifyDemoCheckoutSession } from "@/lib/demo-stripe-checkout";
+import { createDemoCheckoutSession, isDemoStripeTestConfigured, verifyDemoCheckoutSession } from "@/lib/demo-stripe-checkout";
 import type { DemoSessionConfig, RecruiterDemoSession } from "@/lib/demo-recruiter-session";
 import type { DemoReservation } from "@/lib/demo-recruiter-booking";
 
@@ -75,6 +75,17 @@ test("creates a hosted test Checkout with a server-only test key and stable idem
   expect(body.get("success_url")).toBe(`https://getyourmentor-demo-20261014.netlify.app/demo/retour-paiement?reservationId=${reservation.id}&session_id={CHECKOUT_SESSION_ID}`);
   expect(body.get("cancel_url")).toContain("/demo");
   expect(JSON.stringify(result)).not.toContain("sk_test_");
+});
+
+test("accepts a restricted Stripe test key for the demo Checkout endpoints", async () => {
+  const restrictedEnv = { ...env, GYM_DEMO_STRIPE_TEST_SECRET_KEY: "rk_test_checkout_fixture" };
+  expect(isDemoStripeTestConfigured(restrictedEnv)).toBe(true);
+  const result = await createDemoCheckoutSession(config, session, reservation, restrictedEnv, async (_input, init) => {
+    expect(new Headers(init?.headers).get("authorization")).toBe("Bearer rk_test_checkout_fixture");
+    return Response.json(checkoutSession());
+  });
+  expect(result.sessionId).toBe("cs_test_123456789");
+  expect(isDemoStripeTestConfigured({ ...restrictedEnv, GYM_DEMO_STRIPE_TEST_SECRET_KEY: "rk_live_checkout_fixture" })).toBe(false);
 });
 
 test("refuses live keys, live Checkout sessions, unaccepted bookings, and non-Stripe URLs", async () => {

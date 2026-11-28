@@ -30,7 +30,7 @@ Les tests ne valident ni l’isolation Supabase live, ni l’appel à Stripe en 
 
 - Le connecteur Supabase a été proposé dans l’interface, mais aucune confirmation de connexion n’a été reçue pour cette reprise. Aucun accès Supabase n’a donc été utilisé.
 - Aucun connecteur Netlify n’est disponible dans cette session ; aucune session CLI Netlify authentifiée n’est configurée dans ce worktree.
-- Aucun secret n’a été lu, copié, affiché ou ajouté. La clé Stripe attendue par le code est `GYM_DEMO_STRIPE_TEST_SECRET_KEY`, strictement `sk_test_*`, côté serveur seulement et sous un contexte dédié à la démo.
+- Aucune clé Stripe dédiée à la démo n’a été ajoutée. La variable `GYM_DEMO_STRIPE_TEST_SECRET_KEY` accepte `sk_test_*` ou une clé restreinte `rk_test_*`, côté serveur seulement et sous un contexte dédié à la démo.
 - L’identité exacte du contexte de déploiement et la portée des variables de la branche ne sont pas établies ici. Ne pas pousser cette branche tant que le risque de déploiement automatique n’est pas vérifié.
 
 ## État Git
@@ -40,6 +40,31 @@ Les tests ne valident ni l’isolation Supabase live, ni l’appel à Stripe en 
 - HEAD de départ : `b551debca6b51c9948ed775f083a9f048948f7c8`, également présent sur `origin/demo/recruiter-supabase-adapter-20261112`.
 - La branche dédiée n’existe pas encore sur `origin`; son upstream local pointe actuellement vers la branche de base historique. Aucun push n’a été effectué.
 
+## Mise à jour — 28 novembre 2026, contrôle Netlify en lecture seule
+
+- Le tableau de bord confirme le site `getyourmentor-demo-20261014`, ID `86e0379e-4d1a-4cf0-936c-1439397354f4`, dans l’équipe `christopherfordant1`. Les publications sont faites par CLI, sans connexion Git ; le CLI et sa configuration locale existent. Aucun jeton n’a été affiché.
+- L’aperçu actif est un `branch-deploy` `6b02bbc39bdf1a5ff9df7a76`, source `b551debca6b51c9948ed775f083a9f048948f7c8`, alias de branche `gym-demo-preview-20261117`.
+- Sur cet alias : `/demo` HTTP 200 ; `/api/health` HTTP 200, `checks.supabase=true`, `demoStateStorage=true`, `recruiterDemo.status=ready`, `checks.stripe=false`. Ce déploiement sert encore l’ancien candidat et n’expose pas `checks.demoStripeTest`.
+- Sur le domaine principal : `/demo` HTTP 404 ; `/api/health` retourne encore l’ancien JSON avec `checks.supabase=false` et `checks.stripe=false`.
+- Au contrôle initial, la liste des variables Netlify n’incluait pas `GYM_DEMO_STRIPE_TEST_SECRET_KEY` et Stripe exigeait une connexion. Aucun secret, variable ou déploiement n’avait alors été modifié.
+- Correctif local du préflight : ajout d’une allowlist exacte pour accepter la variable dédiée `GYM_DEMO_STRIPE_TEST_SECRET_KEY` comme secret de démo et continuer à rejeter `STRIPE_SECRET_KEY`. Tests Python : 13/13 réussis ; `py_compile` réussi. Cela ne prouve pas que la clé existe ni qu’un Checkout fonctionne.
+
+### Blocage et reprise
+
+L’aperçu public et Supabase fonctionnent, mais Stripe test n’est pas configuré. Il faut une session connectée au tableau Stripe en mode test, puis créer ou désigner une vraie clé `sk_test_*` utilisable pour Checkout. Ne pas transmettre cette clé dans le chat. Après saisie sécurisée dans Netlify sur le contexte branch deploy `gym-demo-preview-20261117`, relancer le préflight, publier le candidat sur cet alias, puis vérifier `checks.demoStripeTest=true` et un Checkout Stripe test réel. Le domaine principal reste inchangé tant que cette recette isolée n’est pas validée.
+
+### Mise à jour — 29 novembre 2026
+
+- Stripe est ouvert sur le compte en mode test. Une clé restreinte `rk_test_*` a été créée avec le droit d’écriture Checkout Sessions uniquement (aucun droit Connect). La première clé créée a été expirée après que son affichage a été capturé par un outil ; une seconde clé a été transférée directement, sans l’afficher, puis ajoutée au site Netlify.
+- `GYM_DEMO_STRIPE_TEST_SECRET_KEY` est maintenant enregistrée comme variable secrète avec une valeur limitée à l’override de branche `gym-demo-preview-20261117`. Production, Deploy Previews, autres branches et développement local n’ont pas de valeur pour cette variable. La valeur du secret n’est pas incluse dans ce rapport.
+- Les tests ciblés exécutés avant la configuration cloud sont Playwright 26/26 (desktop/mobile), Python 13/13, `py_compile` et `git diff --check` réussis. Le build/publication et la recette Checkout hébergée restent à faire.
+- Le domaine principal n’a pas été modifié : `/demo` y répond toujours 404. La suite demeure strictement limitée à l’alias isolé.
+
 ## Prochaine action
 
 Confirmer dans Netlify le site, le dépôt/la branche et le contexte exact du branch deploy, sans modifier les paramètres. Après preuve d’isolation, fournir via le gestionnaire Netlify une clé Stripe de test dédiée à ce contexte et les variables Supabase de démonstration déjà prévues, toutes côté serveur. Puis déployer un aperçu de cette branche et tester un Checkout Stripe test réel (paiement, annulation, session expirée, rejeu), la persistance, la suppression individuelle et l’absence de mouvement financier. Garder `GYM-D1.10` bloqué jusqu’à ces preuves ; ne pas utiliser les variables Production du site ou d’un autre environnement.
+
+
+## Choix de clé pour l’aperçu
+
+Une clé restreinte Stripe en mode test est préférable à la clé standard du compte. Le code accepte désormais `rk_test_*` en plus de `sk_test_*`, mais refuse toujours les clés live. Pour cette intégration, limiter les droits à Checkout Sessions en lecture et écriture, et ajouter `GYM_DEMO_STRIPE_TEST_SECRET_KEY` uniquement au contexte serveur de l’aperçu. Le secret standard du compte n’est pas utilisé. Source : documentation officielle Stripe sur les clés API et les clés restreintes, consultée le 28 novembre 2026.
