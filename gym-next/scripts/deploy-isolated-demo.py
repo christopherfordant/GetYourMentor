@@ -1,7 +1,7 @@
 """Build, verify runtime packaging, then deploy ONLY the existing isolated demo."""
 import hashlib, io, json, os, re, subprocess, sys, tarfile, urllib.request
 from pathlib import Path
-from demo_deploy_helpers import build_deploy_command, build_netlify_config, hash_directory, validate_deploy_mode, verify_prepared_artifact
+from demo_deploy_helpers import build_deploy_command, build_netlify_config, hash_directory, validate_demo_environment_keys, validate_deploy_mode, verify_prepared_artifact
 ROOT=Path(__file__).resolve().parents[2]
 SITE="86e0379e-4d1a-4cf0-936c-1439397354f4"
 URL="https://getyourmentor-demo-20261014.netlify.app"
@@ -43,7 +43,7 @@ site=get("sites/"+SITE)
 assert site["id"]==SITE and site["ssl_url"]==URL and site["name"]=="getyourmentor-demo-20261014", "Wrong site: abort"
 assert not any((site.get("build_settings") or {}).get("env",{}).get(k) for k in ["SUPABASE_URL","SUPABASE_SERVICE_ROLE_KEY","STRIPE_SECRET_KEY","RESEND_API_KEY"]), "Unexpected legacy service configuration"
 variables=get("accounts/"+site["account_id"]+"/env?site_id="+SITE)
-helpers.validate_demo_environment_keys({item["key"] for item in variables})
+validate_demo_environment_keys({item["key"] for item in variables})
 secret_names={"GYM_DEMO_SUPABASE_SECRET_KEY","GYM_DEMO_SESSION_SECRET","GYM_DEMO_PURGE_SECRET","GYM_DEMO_STRIPE_TEST_SECRET_KEY"}
 env=dict(os.environ)
 for key in list(env):

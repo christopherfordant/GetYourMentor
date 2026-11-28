@@ -58,6 +58,7 @@ L’aperçu public et Supabase fonctionnent, mais Stripe test n’est pas config
 - Stripe est ouvert sur le compte en mode test. Une clé restreinte `rk_test_*` a été créée avec le droit d’écriture Checkout Sessions uniquement (aucun droit Connect). La première clé créée a été expirée après que son affichage a été capturé par un outil ; une seconde clé a été transférée directement, sans l’afficher, puis ajoutée au site Netlify.
 - `GYM_DEMO_STRIPE_TEST_SECRET_KEY` est maintenant enregistrée comme variable secrète avec une valeur limitée à l’override de branche `gym-demo-preview-20261117`. Production, Deploy Previews, autres branches et développement local n’ont pas de valeur pour cette variable. La valeur du secret n’est pas incluse dans ce rapport.
 - Les tests ciblés exécutés avant la configuration cloud sont Playwright 26/26 (desktop/mobile), Python 13/13, `py_compile` et `git diff --check` réussis. Le build/publication et la recette Checkout hébergée restent à faire.
+- Le premier préflight après configuration a détecté une référence à un module non importé dans `deploy-isolated-demo.py`. L’import a été corrigé ; les 13 tests Python et `py_compile` repassent. Le préflight complet doit encore être relancé depuis le commit corrigé.
 - Le domaine principal n’a pas été modifié : `/demo` y répond toujours 404. La suite demeure strictement limitée à l’alias isolé.
 
 ## Prochaine action
