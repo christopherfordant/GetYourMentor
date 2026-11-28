@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-28",
+  "updated": "2026-11-29",
   "mode": "Roles de planification et lots natifs supervises bornes, sans fenetres IDE requises ni autonomie persistante",
   "roles": [
     "Architecture",
@@ -3185,15 +3185,15 @@
         "docs/DEMO_PUBLIC_DEPLOYMENT_GAP_2026-11-16.md",
         "docs/DEMO_INTEGRATION_SITE_2026-11-22.md"
       ],
-      "blocker": "Le domaine principal du site dédié répond toujours /demo 404 et checks.supabase=false / checks.stripe=false. L’alias branch deploy gym-demo-preview-20261117 répond /demo 200 et checks.supabase=true, mais il sert un ancien candidat sans Checkout Stripe test. GYM-D1.10 reste bloqué par l’absence de clé Stripe test dédiée et de recette Checkout réelle.",
-      "next": "Après validation réelle de GYM-D1.10 sur l’alias isolé, préparer la publication du candidat sur le domaine principal du site dédié, configurer uniquement les variables nécessaires de démonstration après revue de leurs contextes, puis vérifier HTTPS, le lien du portfolio et le parcours public. Ne pas publier avant la recette."
+      "blocker": "Le domaine principal https://getyourmentor-demo-20261014.netlify.app repond /demo 404 et checks.supabase=false / checks.stripe=false. L'apercu gym-demo-preview-20261117 repond /demo 200 avec Supabase et Stripe test operationnels, mais GYM-D1.10 reste in_progress pour ses scenarios negatifs et d'isolation. Les variables GYM_DEMO_* de Production sont vides ; aucun deploiement Production n'a ete effectue.",
+      "next": "Apres cloture fondee sur preuves de GYM-D1.10, revoir explicitement les variables dediees a la demonstration dans le contexte Production, confirmer la publication du seul site cible, puis verifier le domaine principal, la navigation depuis le portfolio et le parcours complet. Aucun secret Stripe live."
     },
     {
       "id": "GYM-D1.10",
       "parent": "GYM-D1",
       "title": "Parcours multi-page jusqu?au Checkout Stripe test",
       "objective": "Permettre ? un recruteur d?explorer le parcours sportif du site et de voir un Checkout h?berg? Stripe en mode test, sans transaction r?elle",
-      "status": "blocked",
+      "status": "in_progress",
       "sprint": "S4",
       "priority": "P0",
       "role": "DevOps",
@@ -3244,8 +3244,8 @@
         "docs/DEMO_RECRUTEUR_STRIPE_TEST_2026-11-22.md",
         "docs/DEMO_STRIPE_TEST_PREFLIGHT_2026-11-28.md"
       ],
-      "blocker": "L’accès Netlify est vérifié et le secret GYM_DEMO_STRIPE_TEST_SECRET_KEY est maintenant limité à l’override de la branche gym-demo-preview-20261117. Le candidat local n’a pas encore été construit ni publié sur cet alias ; aucun Checkout Stripe hébergé n’a encore été exécuté. Le domaine principal reste ancien (/demo 404, supabase=false).",
-      "next": "Committer les changements ciblés après revue, exécuter le préflight/build et publier uniquement l’alias gym-demo-preview-20261117. Vérifier checks.supabase=true et checks.demoStripeTest=true, puis tester Checkout Stripe en mode test (succès, annulation, expiration, rejeu, persistance et absence de paiement live). Garder le ticket bloqué jusqu’à ces preuves."
+      "blocker": "Le deploiement de l'apercu isole repond /demo 200 et checks.supabase=true / checks.demoStripeTest=true. Un Checkout Stripe test heberge a reussi ; un second Checkout annule a confirme dans l'interface qu'aucun paiement n'etait confirme. Les deux sessions creees pour les controles ont ete effacees. Restent a verifier avant cloture : expiration, rejeu, persistance apres reconnexion et isolation multi-testeur. Le domaine principal et la configuration Production restent inchanges.",
+      "next": "Completer les scenarios Checkout d'expiration et de rejeu sur l'apercu isole, puis controler persistance apres reconnexion, isolation multi-testeur, effacement et absence de notification externe. Ne cloturer qu'apres preuves des criteres restants."
     }
   ]
 }
