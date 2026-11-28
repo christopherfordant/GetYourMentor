@@ -2,13 +2,14 @@ import { NextResponse } from "next/server";
 import { getRuntimeReadiness, isHostedDemo } from "@/lib/runtime";
 import { readDemoState } from "@/lib/repositories/demo-state";
 import { checkDemoSupabaseConnection, getDemoSessionAvailability, getDemoSessionConfig } from "@/lib/demo-recruiter-session";
+import { isDemoStripeTestConfigured } from "@/lib/demo-stripe-checkout";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   const readiness = getRuntimeReadiness();
   let recruiterDemoAvailability: ReturnType<typeof getDemoSessionAvailability> | "storage-unavailable" = getDemoSessionAvailability();
-  let checks: Record<string, boolean> = { ...readiness.checks };
+  let checks: Record<string, boolean> = { ...readiness.checks, demoStripeTest: isDemoStripeTestConfigured() };
   if (isHostedDemo()) {
     const demoConfig = getDemoSessionConfig();
     const demoSupabaseReady = await checkDemoSupabaseConnection(demoConfig);

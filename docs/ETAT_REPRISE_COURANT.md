@@ -1,3 +1,14 @@
+# Reprise active — 28 novembre 2026 : parcours recruteur jusqu’au Checkout Stripe test
+
+- Worktree : `C:\Users\cashe\Documents\GYM-production-readiness-20261122`, branche `demo/recruiter-stripe-test-flow-20261122`, HEAD de départ `b551debca6b51c9948ed775f083a9f048948f7c8`. Le HEAD est la base de `origin/demo/recruiter-supabase-adapter-20261112`; aucun push n’a été effectué, et la branche dédiée n’existe pas encore sur le distant.
+- Le parcours local est maintenant composé de pages distinctes : entrée recruteur, catalogue et fiche de coach fictif, créneau, récapitulatif, paiement Stripe hébergé en test et retour vérifié côté serveur. L’acceptation du coach est simulée et annoncée comme telle. Aucune carte n’est recueillie par le site et aucune notification Telegram n’est envoyée.
+- Le serveur ne crée un Checkout qu’avec une réservation acceptée et possédée par la session, utilise uniquement `GYM_DEMO_STRIPE_TEST_SECRET_KEY` au format `sk_test_*`, puis confirme uniquement après vérification d’une session `livemode=false` avec propriétaire, réservation, montant et devise correspondants. L’état confirmé est écrit via le RPC existant sur le Supabase de démonstration.
+- Vérifications fraîches : Playwright ciblé 24/24 (desktop/mobile), `check:types`, `build`, `check:client-secret-boundary` et `check:production-safety` réussis. Le smoke test vérifie séparément le HTML SSR sans fixture et le message d’erreur après hydratation.
+- Limite importante : les tests de paiement utilisent des API simulées. Aucune session Stripe réelle de test ni aucune nouvelle vérification Supabase distante n’a été faite. Aucun secret ni paramètre cloud n’a été modifié.
+- Lecture publique actuelle : `/api/health` HTTP 200 avec `mode=demo`, `ready=true`, `checks.supabase=false` et `checks.stripe=false`; `/demo` HTTP 404. Le `ready=true` général ne signifie pas que la démo recruteur est disponible.
+- Kanban : GYM-D1.10 est créé en `blocked` pour la recette branch deploy/Checkout Stripe test réel ; GYM-D1.9 reste ouvert et dépend maintenant de D1.10. Ne pas fermer D1.10 sans preuve de checkout hébergé sur la cible isolée.
+- Reprise : `docs/DEMO_STRIPE_TEST_PREFLIGHT_2026-11-28.md` et `docs/DEMO_RECRUTEUR_STRIPE_TEST_2026-11-22.md`. Prochaine action : obtenir un accès Netlify en lecture permettant de prouver le site, la branche et la portée des variables; le connecteur Supabase proposé précédemment n’a pas été confirmé connecté. Aucun push avant vérification des déclencheurs de déploiement.
+
 # Reprise active — 22 novembre 2026 : intégration visuelle de la démo au site
 
 - Référence vérifiée avant le lot : branche `demo/recruiter-supabase-adapter-20261112`, SHA local/distant `7a82d91a6ad6fb45c6375b53b1855fd777642ad7`. Le commit `1bd2da3` est le correctif du runtime statique, pas le HEAD courant.

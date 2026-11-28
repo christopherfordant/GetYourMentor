@@ -21,6 +21,10 @@
 .breadcrumb a { color: var(--gym-primary-hover); font-weight: 700; }
 .breadcrumb a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .demoTag { padding: 4px 9px; border: 1px solid var(--gym-line); border-radius: 999px; background: var(--gym-primary-soft); color: var(--gym-primary-hover); font-size: .72rem; font-weight: 750; }
+.stepNav { margin: 18px 0 22px; }
+.stepNav ol { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.stepNav li a { display: block; padding: 9px 13px; border: 1px solid var(--gym-line); border-radius: 999px; color: var(--gym-muted); font-size: .86rem; text-decoration: none; }
+.stepNav li[aria-current="step"] a { border-color: var(--gym-primary-hover); background: var(--gym-primary-soft); color: var(--gym-primary-hover); font-weight: 750; }
 
 .hero {
   padding: 44px clamp(24px, 5vw, 64px);
@@ -61,6 +65,10 @@
 .label { display: block; margin: 22px 0 8px; font-size: .9rem; font-weight: 700; }
 .select { width: 100%; padding: 13px 14px; border: 1px solid var(--gym-line); border-radius: 10px; background: var(--gym-surface-raised); color: var(--gym-ink); font: inherit; }
 .coachCard { display: flex; align-items: center; gap: 14px; margin: 16px 0 24px; padding: 15px; border: 1px solid var(--gym-line); border-radius: 12px; background: var(--gym-surface-raised); }
+.coachList { display: grid; gap: 12px; margin-top: 18px; }
+.coachList .coachCard { margin: 0; }
+.coachCard > div:nth-child(2) { min-width: 0; }
+.coachLink { display: block; margin-top: 8px; color: var(--gym-primary-hover); font-size: .82rem; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
 .coachCard h3, .reservation h3 { margin: 0 0 4px; font-size: 1rem; }
 .coachCard p, .reservation p { margin: 0; color: var(--gym-muted); font-size: .9rem; line-height: 1.5; }
 .coachCard > strong { margin-left: auto; color: var(--gym-primary-hover); white-space: nowrap; }
@@ -68,6 +76,8 @@
 .avatar { display: grid; width: 48px; height: 48px; flex: none; place-items: center; border-radius: 50%; background: var(--gym-primary-soft); color: var(--gym-primary-hover); font-size: 1.25rem; font-weight: 800; }
 .subheading { margin: 20px 0 10px; font-size: .98rem; }
 .slotList { display: grid; gap: 9px; margin-bottom: 20px; }
+fieldset.slotList { min-width: 0; padding: 0; border: 0; }
+fieldset.slotList legend { padding: 0; }
 .slot { display: flex; align-items: center; gap: 10px; padding: 13px; border: 1px solid var(--gym-line); border-radius: 10px; color: var(--gym-ink); cursor: pointer; }
 .slot input { accent-color: var(--gym-primary); }
 .slotSelected { border-color: var(--gym-primary-hover); background: var(--gym-primary-soft); }
@@ -105,6 +115,10 @@
   .secondary { white-space: normal; }
   .reservationHeader { flex-direction: column; }
   .badge { align-self: flex-start; }
+  .stepNav ol { gap: 6px; }
+  .stepNav li a { padding: 8px 10px; font-size: .78rem; }
+  .coachList .coachCard { align-items: flex-start; flex-wrap: wrap; }
+  .coachList .coachCard > strong { width: 100%; margin-left: 62px; text-align: left; white-space: normal; }
 }
 
 @media (prefers-reduced-motion: reduce) {

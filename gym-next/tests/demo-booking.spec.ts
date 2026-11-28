@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { GET as catalogGET } from "@/app/api/demo/catalog/route";
 import { POST as reservationPOST, GET as reservationGET } from "@/app/api/demo/reservations/route";
 import { POST as paymentPOST } from "@/app/api/demo/payment/route";
+import { GET as paymentStatusGET } from "@/app/api/demo/payment/status/route";
 import { sealDemoSession, DEMO_SESSION_COOKIE } from "@/lib/demo-recruiter-session";
 
 const coach = { fixtureKey: "coach-demo-tennis", name: "Coach Démo — Tennis", sport: "Tennis", city: "Ville de démonstration", service: "Séance fictive de tennis", priceCents: 4000,
@@ -16,6 +17,7 @@ const demoEnv = {
   NEXT_PUBLIC_APP_URL: "https://getyourmentor-demo-20261014.netlify.app",
   GYM_DEMO_SUPABASE_URL: "https://rqxoovriacgoriimpbwi.supabase.co", GYM_DEMO_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test-only",
   GYM_DEMO_SUPABASE_SECRET_KEY: "sb_secret_test-only", GYM_DEMO_SESSION_SECRET: "a-long-local-test-secret-never-used-outside-tests",
+  GYM_DEMO_STRIPE_TEST_SECRET_KEY: "sk_test_demo_fixture",
 };
 const session = { userId: "223e4567-e89b-42d3-a456-426614174000", sessionId: "323e4567-e89b-42d3-a456-426614174000",
   accessToken: "athlete-access-token", refreshToken: "athlete-refresh-token", expiresAt: Date.now() + 60 * 60 * 1000 };
@@ -52,11 +54,19 @@ function mockedSupabaseFetch(rpcBehavior: "success" | "conflict" = "success", ca
     if (url.endsWith("/rpc/gym_demo_book_and_accept_fixture")) return rpcBehavior === "success"
       ? Response.json(reservationId) : Response.json({ message: "demo slot unavailable" }, { status: 400 });
     if (url.endsWith("/rpc/gym_demo_confirm_simulated_payment")) return Response.json(true);
+    if (url === "https://api.stripe.com/v1/checkout/sessions") return Response.json({ object: "checkout.session", id: "cs_test_123456789",
+      url: "https://checkout.stripe.com/c/pay/cs_test_123456789", livemode: false, mode: "payment", status: "open",
+      amount_total: 4000, currency: "eur", client_reference_id: reservationId,
+      metadata: { demo_session_id: session.sessionId, reservation_id: reservationId } });
+    if (url === "https://api.stripe.com/v1/checkout/sessions/cs_test_123456789") return Response.json({ object: "checkout.session", id: "cs_test_123456789",
+      url: "https://checkout.stripe.com/c/pay/cs_test_123456789", livemode: false, mode: "payment", status: "complete", payment_status: "paid",
+      amount_total: 4000, currency: "eur", client_reference_id: reservationId,
+      metadata: { demo_session_id: session.sessionId, reservation_id: reservationId } });
     throw new Error(`unexpected endpoint ${url}`);
   };
 }
 
-test("routes serveur n’exposent que les fixtures et isolent les mutations par session validée", async () => {
+test("routes serveur n’exposent que les fixtures et créent un Checkout test pour la réservation de la session", async () => {
   const calls: Array<{ url: string; init?: RequestInit }> = [];
   await withDemoEnvironment(async () => {
     const catalog = await catalogGET();
@@ -85,9 +95,13 @@ test("routes serveur n’exposent que les fixtures et isolent les mutations par 
       body: JSON.stringify({ reservationId }),
     }));
     expect(payment.status).toBe(200);
-    expect(await payment.json()).toEqual({ confirmed: true, realPayment: false });
-    expect(calls.some((call) => /stripe|payment_intent/i.test(call.url))).toBe(false);
+    const paymentBody = await payment.json();
+    expect(paymentBody).toEqual({ checkoutUrl: "https://checkout.stripe.com/c/pay/cs_test_123456789", sessionId: "cs_test_123456789", realPayment: false, paymentMode: "stripe_test" });
+    expect(calls.some((call) => /api\.stripe\.com\/v1\/checkout\/sessions/.test(call.url))).toBe(true);
     expect(calls.some((call) => /telegram/i.test(call.url))).toBe(false);
+    const stripeCall = calls.find((call) => call.url === "https://api.stripe.com/v1/checkout/sessions");
+    expect(new Headers(stripeCall?.init?.headers).get("authorization")).toBe("Bearer sk_test_demo_fixture");
+    expect(JSON.stringify(paymentBody)).not.toContain("sk_test_");
   }, mockedSupabaseFetch("success", calls));
 });
 
@@ -102,10 +116,12 @@ test("un créneau indisponible renvoie un conflit sans masquer la cause au sport
   }, mockedSupabaseFetch("conflict"));
 });
 
-test("parcours /demo de bout en bout avec réservation et paiement simulés sur desktop et mobile", async ({ page }) => {
+test("parcours de démonstration navigable jusqu’au Checkout Stripe test sur desktop et mobile", async ({ page }) => {
   let active = false;
   let booked = false;
   let paid = false;
+  const browserRequests: string[] = [];
+  page.on("request", (request) => browserRequests.push(request.url()));
   page.on("dialog", (dialog) => dialog.accept());
   await page.route("**/api/demo/**", async (route) => {
     const { pathname } = new URL(route.request().url());
@@ -116,41 +132,62 @@ test("parcours /demo de bout en bout avec réservation et paiement simulés sur 
     if (pathname === "/api/demo/catalog") return route.fulfill({ json: { coaches: [coach] } });
     if (pathname === "/api/demo/reservations" && method === "GET") return route.fulfill({ json: { reservations: booked ? [{ ...reservation, paymentStatus: paid ? "simulated_confirmed" : "not_started" }] : [] } });
     if (pathname === "/api/demo/reservations" && method === "POST") { booked = true; return route.fulfill({ status: 201, json: { reservationId } }); }
-    if (pathname === "/api/demo/payment") { paid = true; return route.fulfill({ json: { confirmed: true, realPayment: false } }); }
+    if (pathname === "/api/demo/payment/status") return route.fulfill({ json: { status: paid ? "paid" : "pending", realPayment: false, paymentMode: "stripe_test", approvalMode: "simulated" } });
+    if (pathname === "/api/demo/payment") { paid = true; return route.fulfill({ json: { checkoutUrl: "https://checkout.stripe.com/c/pay/cs_test_123456789", sessionId: "cs_test_123456789", realPayment: false, paymentMode: "stripe_test" } }); }
     return route.fulfill({ status: 404, json: { error: "unexpected" } });
   });
+  await page.route("https://checkout.stripe.com/**", (route) => route.fulfill({
+    status: 200, contentType: "text/html", body: "<main><h1>Stripe test checkout mock</h1><p>Checkout distant simulé par le test navigateur.</p></main>",
+  }));
 
   await page.goto("/demo");
-  await expect(page.getByRole("heading", { name: "Réserver une séance, étape par étape" })).toBeVisible();
-  await expect(page.getByText("Aucun paiement réel.")).toBeVisible();
-  await page.getByRole("button", { name: "Continuer avec le nécessaire" }).click();
+  await expect(page.getByRole("heading", { name: "Votre parcours sportif de démonstration" })).toBeVisible();
+  await expect(page.getByText(/Aucun paiement réel/)).toBeVisible();
   await page.getByRole("button", { name: "Commencer le parcours" }).click();
-  await expect(page.getByRole("heading", { name: "Choisir un coach fictif" })).toBeVisible();
-  await page.getByRole("button", { name: "Demander et accepter la réservation de démonstration" }).click();
-  await expect(page.getByText("La réservation de démonstration a été acceptée automatiquement.")).toBeVisible();
-  await page.getByRole("button", { name: "Confirmer le paiement simulé" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Paiement de démonstration confirmé." })).toBeVisible();
-  await expect(page.getByText("Aucun paiement ni message externe")).toBeVisible();
+  await expect(page).toHaveURL(/\/demo\/coaches$/);
+  await expect(page.getByRole("heading", { name: "Choisir un coach" })).toBeVisible();
+  await expect(page.getByText("Coach Démo — Tennis")).toBeVisible();
+  await page.getByRole("link", { name: "Voir le profil" }).click();
+  await expect(page).toHaveURL(/\/demo\/coaches\/coach-demo-tennis$/);
+  await expect(page.getByRole("heading", { name: "Coach Démo — Tennis · Tennis" })).toBeVisible();
+  await page.getByRole("button", { name: "Réserver ce créneau" }).click();
+  await expect(page).toHaveURL(new RegExp(`/demo/reservations/${reservationId}$`));
+  await expect(page.getByText("Acceptée · simulation")).toBeVisible();
+  await expect(page.getByText("Étape suivante : ouverture de la page Stripe Checkout en mode test. Les données de carte sont saisies uniquement chez Stripe.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Continuer vers Stripe Checkout (test)" }).click();
+  await expect(page).toHaveURL(/checkout\.stripe\.com\/c\/pay\/cs_test_/);
+  await expect(page.getByRole("heading", { name: "Stripe test checkout mock" })).toBeVisible();
+  expect(browserRequests.some((url) => url.includes("api.stripe.com"))).toBe(false);
+  await page.goto(`/demo/retour-paiement?reservationId=${reservationId}&session_id=cs_test_123456789`);
+  await expect(page.getByRole("status").filter({ hasText: "Paiement de démonstration confirmé par Stripe en mode test" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Effacer mes données de démonstration" })).toBeVisible();
   const dimensions = await page.locator("body").evaluate((element) => ({ scroll: element.scrollWidth, client: element.clientWidth }));
   expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.client + 1);
   await page.getByRole("button", { name: "Effacer mes données de démonstration" }).click();
-  await expect(page.getByRole("button", { name: "Commencer le parcours" })).toBeVisible();
-  await expect(page.getByText("Les profils fictifs partagés ont été conservés.")).toBeVisible();
+  await expect(page).toHaveURL(/\/demo\?erased=1$/);
+  await expect(page.getByText("Les profils fictifs partagés sont conservés.")).toBeVisible();
 });
 
-test("repeated simulated payment remains confirmed on an idempotent response", async () => {
-  const baseFetch = mockedSupabaseFetch();
-  const fetcher: typeof fetch = async (input, init) => String(input).endsWith("/rpc/gym_demo_confirm_simulated_payment")
-    ? Response.json(false) : baseFetch(input, init);
+test("payment status is confirmed only from Stripe's server response for the owned reservation", async () => {
+  const calls: string[] = [];
   await withDemoEnvironment(async () => {
-    const response = await paymentPOST(new Request("https://getyourmentor-demo-20261014.netlify.app/api/demo/payment", {
-      method: "POST", headers: { cookie: cookieHeader, origin: demoEnv.NEXT_PUBLIC_APP_URL, "content-type": "application/json" },
-      body: JSON.stringify({ reservationId }),
-    }));
+    const response = await paymentStatusGET(new Request(`https://getyourmentor-demo-20261014.netlify.app/api/demo/payment/status?reservationId=${reservationId}&session_id=cs_test_123456789`, { headers: { cookie: cookieHeader } }));
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ confirmed: true, realPayment: false });
-  }, fetcher);
+    expect(await response.json()).toEqual({ status: "paid", realPayment: false, paymentMode: "stripe_test", approvalMode: "simulated" });
+    const stripeCallsAfterOwnedRequest = calls.filter((url) => url.startsWith("https://api.stripe.com/")).length;
+    const wrongOwner = await paymentStatusGET(new Request(`https://getyourmentor-demo-20261014.netlify.app/api/demo/payment/status?reservationId=999e4567-e89b-42d3-a456-426614174000&session_id=cs_test_123456789`, { headers: { cookie: cookieHeader } }));
+    expect(wrongOwner.status).toBe(403);
+    expect(calls.filter((url) => url.startsWith("https://api.stripe.com/")).length).toBe(stripeCallsAfterOwnedRequest);
+  }, async (input, init) => {
+    const url = String(input);
+    calls.push(url);
+    const supabase = mockedSupabaseFetch();
+    if (url.startsWith("https://api.stripe.com/")) return Response.json({ object: "checkout.session", id: "cs_test_123456789",
+      livemode: false, mode: "payment", status: "complete", payment_status: "paid", amount_total: 4000,
+      currency: "eur", client_reference_id: reservationId,
+      metadata: { demo_session_id: session.sessionId, reservation_id: reservationId } });
+    return supabase(input, init);
+  });
 });
 
 test("API demo fails closed when demo Supabase is not configured", async () => {
@@ -195,4 +232,15 @@ test("/demo explains that the parcours is unavailable when not configured", asyn
   await expect(page.getByRole("heading", { name: "Parcours indisponible sur cet environnement" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Commencer le parcours" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Retour au site" })).toHaveAttribute("href", "/");
+});
+
+test("le récapitulatif sans identifiant ne rend aucune fixture et affiche son erreur après hydratation", async ({ page }) => {
+  const response = await page.goto("/recapitulatif");
+  expect(response?.status()).toBe(200);
+  const html = await response!.text();
+  expect(html).toContain("data-recap-name");
+  expect(html).not.toMatch(/Steven Fordant|Coach Démo/i);
+
+  await expect(page.locator(".bk-reservation-inline-error [role='alert']")).toContainText("Référence de réservation manquante ou invalide");
+  await expect(page.locator(".bk-reservation-inline-error .bk-recap-link")).toHaveAttribute("href", "/compte");
 });

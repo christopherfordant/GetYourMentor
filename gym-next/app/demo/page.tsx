@@ -9,7 +9,7 @@ export default function DemoPage() {
   return (
     <div className="site-shell">
       <PlatformHeader demo />
-      <DemoBooking />
+      <DemoBooking step="intro" />
       <SiteFooter />
     </div>
   );

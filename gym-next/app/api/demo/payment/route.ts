@@ -1,31 +1,36 @@
 import {
   getDemoSessionConfig, resolveRecruiterDemoSession, sameOriginRequest,
 } from "@/lib/demo-recruiter-session";
-import { confirmDemoPayment, isUuid, listMyDemoReservations, readLimitedJson } from "@/lib/demo-recruiter-booking";
+import { isUuid, listMyDemoReservations, readLimitedJson } from "@/lib/demo-recruiter-booking";
+import { createDemoCheckoutSession } from "@/lib/demo-stripe-checkout";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 export const runtime = "nodejs";
 const noStore = { "Cache-Control": "no-store" };
 
+function failure(message: string, status: number) {
+  return Response.json({ error: message }, { status, headers: noStore });
+}
+
 export async function POST(request: Request) {
-  if (!sameOriginRequest(request, process.env.NEXT_PUBLIC_APP_URL)) return Response.json({ error: "Origine refusée" }, { status: 403, headers: noStore });
+  if (!sameOriginRequest(request, process.env.NEXT_PUBLIC_APP_URL)) return failure("Origine refusée", 403);
   const config = getDemoSessionConfig();
-  if (!config) return Response.json({ error: "La démonstration n’est pas configurée sur cette cible" }, { status: 503, headers: noStore });
+  if (!config) return failure("La démonstration n’est pas configurée sur cette cible", 503);
   try {
     const body = await readLimitedJson(request, 1_024);
-    if (!body || !isUuid(body.reservationId)) return Response.json({ error: "Réservation invalide" }, { status: 400, headers: noStore });
+    if (!body || !isUuid(body.reservationId)) return failure("Réservation invalide", 400);
     const active = await resolveRecruiterDemoSession(request, config);
-    if (!active) return Response.json({ error: "Votre session de démonstration a expiré" }, { status: 401, headers: noStore });
+    if (!active) return failure("Votre session de démonstration a expiré", 401);
     const ownReservations = await listMyDemoReservations(config, active.session);
-    if (!ownReservations.some((reservation) => reservation.id === body.reservationId && reservation.status === "accepted")) {
-      return Response.json({ error: "Seule une réservation acceptée de votre session peut être confirmée" }, { status: 403, headers: noStore });
-    }
-    await confirmDemoPayment(config, active.session, body.reservationId);
-    const response = Response.json({ confirmed: true, realPayment: false }, { headers: noStore });
+    const reservation = ownReservations.find((item) => item.id === body.reservationId
+      && item.status === "accepted" && item.approvalMode === "simulated" && item.paymentStatus === "not_started");
+    if (!reservation) return failure("Seule une réservation acceptée de votre session peut être payée en test", 403);
+    const checkout = await createDemoCheckoutSession(config, active.session, reservation);
+    const response = Response.json({ ...checkout, realPayment: false, paymentMode: "stripe_test" }, { headers: noStore });
     if (active.cookie) response.headers.append("Set-Cookie", active.cookie);
     return response;
   } catch {
-    return Response.json({ error: "Le paiement de démonstration n’a pas pu être confirmé" }, { status: 503, headers: noStore });
+    return failure("Le paiement de démonstration n’est pas disponible en mode test", 503);
   }
 }

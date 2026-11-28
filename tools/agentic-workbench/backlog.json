@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-22",
+  "updated": "2026-11-28",
   "mode": "Roles de planification et lots natifs supervises bornes, sans fenetres IDE requises ni autonomie persistante",
   "roles": [
     "Architecture",
@@ -2832,7 +2832,7 @@
       "blocker": null,
       "next": "Cadrer avant tout branchement ou envoi externe"
     },
-    {
+        {
       "id": "GYM-D1",
       "parent": null,
       "title": "Préparer une démo publique GetYourMentor pour recruteurs",
@@ -2843,9 +2843,14 @@
       "role": "Architecture",
       "assignment": "coordinator",
       "due": "2026-11-27",
-      "estimateHours": [12, 24],
+      "estimateHours": [
+        12,
+        24
+      ],
       "actualHours": null,
-      "dependencies": ["GYM-D1.1"],
+      "dependencies": [
+        "GYM-D1.1"
+      ],
       "scope": "Prévision locale et public démo uniquement. Aucun paiement réel, transfert Connect, réutilisation implicite de getyourmentor-preprod, migration distante ou déploiement automatique.",
       "acceptance": [
         "Lien du portfolio ouvre le bon site GetYourMentor et le parcours sportif unique est testé de bout en bout, sans compte coach séparé",
@@ -2853,11 +2858,21 @@
         "Paiement explicitement simulé ; Telegram seulement après consentement du testeur ou confirmation équivalente à l’écran",
         "RLS, secrets, responsive, accessibilité, état Netlify et cible Supabase vérifiés avant publication"
       ],
-      "tests": ["Campagne Playwright desktop/mobile isolée", "Tests RLS par rôle et de suppression", "Contrôles de configuration de publication"],
-      "files": ["docs/DEMO_PUBLIQUE_RECRUTEUR_2026-11-12.md", "docs/DECISION_PARCOURS_DEMO_RECRUTEUR_2026-11-14.md"],
-      "evidence": ["docs/DEMO_BLOBS_SUPABASE_MAPPING_2026-11-12.md", "docs/DEMO_PUBLIC_DEPLOYMENT_GAP_2026-11-16.md"],
-      "blocker": "D1.5–D1.7 sont clôturés pour le candidat local uniquement. D1.8 est bloqué au préflight : la page Netlify des variables reste vide dans la session, aucun CLI ni état de site local n’est disponible, et l’essai de consultation CLI n’a produit aucune réponse. L’isolation des variables Preview n’est pas démontrée ; aucune configuration ni publication n’a eu lieu. Le runtime public reste supabase=false et /demo 404.",
-      "next": "Débloquer l’accès en lecture aux paramètres du projet Netlify getyourmentor-demo-20261014, vérifier la portée Deploy Preview des variables et l’isolation du site avant toute configuration. Garder la Production intacte ; puis réaliser la recette D1.8 et seulement ensuite envisager D1.9."
+      "tests": [
+        "Campagne Playwright desktop/mobile isolée",
+        "Tests RLS par rôle et de suppression",
+        "Contrôles de configuration de publication"
+      ],
+      "files": [
+        "docs/DEMO_PUBLIQUE_RECRUTEUR_2026-11-12.md",
+        "docs/DECISION_PARCOURS_DEMO_RECRUTEUR_2026-11-14.md"
+      ],
+      "evidence": [
+        "docs/DEMO_BLOBS_SUPABASE_MAPPING_2026-11-12.md",
+        "docs/DEMO_PUBLIC_DEPLOYMENT_GAP_2026-11-16.md"
+      ],
+      "blocker": "Le dernier contr?le public du 28 novembre 2026 indique /api/health HTTP 200 avec checks.supabase=false et checks.stripe=false, tandis que /demo renvoie 404. Le candidat local a un parcours multi-page jusqu?au Checkout Stripe test, mais GYM-D1.10 attend encore une cible Netlify isol?e v?rifiable et une cl? Stripe test fournie c?t? serveur. Aucun param?tre cloud ou d?ploiement n?a ?t? modifi?.",
+      "next": "Rendre possible le contr?le en lecture du site/contexte Netlify, puis valider GYM-D1.10 sur un aper?u isol?. Ne pas confondre le ready=true g?n?ral du runtime avec la disponibilit? du parcours recruteur."
     },
     {
       "id": "GYM-D1.1",
@@ -3126,7 +3141,7 @@
       "blocker": null,
       "next": "D1.8 criteria verified on the isolated preview. Before preparing D1.9, review anonymous-signup abuse controls (CAPTCHA recommended; documented per-IP limit) and the observed cronSecret=false flag. Do not publish Production without target/variable preflight and applicable authorization."
     },
-    {
+        {
       "id": "GYM-D1.9",
       "parent": "GYM-D1",
       "title": "Publier la démo isolée sur le bon site relié au portfolio",
@@ -3137,16 +3152,100 @@
       "role": "DevOps",
       "assignment": "coordinator",
       "due": "2026-11-27",
-      "estimateHours": [1, 2],
+      "estimateHours": [
+        1,
+        2
+      ],
       "actualHours": null,
-      "dependencies": ["GYM-D1.8"],
+      "dependencies": [
+        "GYM-D1.8",
+        "GYM-D1.10"
+      ],
       "scope": "Publication finale explicite du candidat déjà recetté sur le seul site de démonstration relié au portfolio. La route /demo reprend le cadre de navigation et de pied de page du site tout en restant clairement identifiée comme démonstration isolée. Aucun déploiement vers l’ancien site ; aucune promotion implicite depuis un aperçu. Configuration Production seulement après revue des variables et autorisation de publication de la cible.",
-      "acceptance": ["Netlify cible, branche, site id et variables confirment l'environnement démo isolé", "La page /demo s’inscrit dans le cadre partagé du site et conserve des mentions explicites de démonstration", "Version HTTPS répond après déploiement et le parcours sportif complet est vérifié", "Lien du portfolio pointe vers cette URL et aucun déploiement ne touche l'ancien site"],
-      "tests": ["Comparaison SHA/artifact et navigation depuis le portfolio public", "Smoke test public sans accès ni compte réel"],
-      "files": ["docs/DEMO_PUBLIQUE_RECRUTEUR_2026-11-12.md", "docs/DECISION_PARCOURS_DEMO_RECRUTEUR_2026-11-14.md", "gym-next/app/demo/page.tsx", "gym-next/components/demo/DemoBooking.tsx", "gym-next/components/demo/DemoBooking.module.css", "gym-next/components/navigation/PlatformHeader.tsx"],
-      "evidence": ["docs/DEMO_BLOBS_SUPABASE_MAPPING_2026-11-12.md", "docs/DEMO_PUBLIC_DEPLOYMENT_GAP_2026-11-16.md", "docs/DEMO_INTEGRATION_SITE_2026-11-22.md"],
-      "blocker": "D1.8 is verified on the isolated preview. Final Production publication was not performed; D1.9 still requires target, Production variable and public-flow checks, plus applicable publication authorization.",
-      "next": "Prepare the publication preflight only after reviewing anonymous-signup protection and scheduled purge; compare the validated candidate, verify the portfolio link, and confirm authorization before any Production deployment."
+      "acceptance": [
+        "Netlify cible, branche, site id et variables confirment l'environnement démo isolé",
+        "La page /demo s’inscrit dans le cadre partagé du site et conserve des mentions explicites de démonstration",
+        "Version HTTPS répond après déploiement et le parcours sportif complet est vérifié",
+        "Lien du portfolio pointe vers cette URL et aucun déploiement ne touche l'ancien site"
+      ],
+      "tests": [
+        "Comparaison SHA/artifact et navigation depuis le portfolio public",
+        "Smoke test public sans accès ni compte réel"
+      ],
+      "files": [
+        "docs/DEMO_PUBLIQUE_RECRUTEUR_2026-11-12.md",
+        "docs/DECISION_PARCOURS_DEMO_RECRUTEUR_2026-11-14.md",
+        "gym-next/app/demo/page.tsx",
+        "gym-next/components/demo/DemoBooking.tsx",
+        "gym-next/components/demo/DemoBooking.module.css",
+        "gym-next/components/navigation/PlatformHeader.tsx"
+      ],
+      "evidence": [
+        "docs/DEMO_BLOBS_SUPABASE_MAPPING_2026-11-12.md",
+        "docs/DEMO_PUBLIC_DEPLOYMENT_GAP_2026-11-16.md",
+        "docs/DEMO_INTEGRATION_SITE_2026-11-22.md"
+      ],
+      "blocker": "Le candidat local avec Checkout Stripe test est impl?ment? et contr?l?, mais GYM-D1.10 reste bloqu? : le site public r?pond toujours /demo 404 et son health indique supabase=false/stripe=false. L?identit? du contexte Netlify et la port?e des variables serveur de test ne sont pas v?rifi?es dans cette session.",
+      "next": "Apr?s acc?s Netlify en lecture et preuve du contexte de branche isol?, configurer uniquement les secrets de d?monstration, publier un aper?u, puis v?rifier le Checkout Stripe test r?el et le parcours public avant de fermer GYM-D1.10 ou GYM-D1.9."
+    },
+    {
+      "id": "GYM-D1.10",
+      "parent": "GYM-D1",
+      "title": "Parcours multi-page jusqu?au Checkout Stripe test",
+      "objective": "Permettre ? un recruteur d?explorer le parcours sportif du site et de voir un Checkout h?berg? Stripe en mode test, sans transaction r?elle",
+      "status": "blocked",
+      "sprint": "S4",
+      "priority": "P0",
+      "role": "DevOps",
+      "assignment": "coordinator",
+      "due": null,
+      "estimateHours": [
+        2,
+        4
+      ],
+      "actualHours": null,
+      "dependencies": [
+        "GYM-D1.8"
+      ],
+      "scope": "Le candidat local s?pare entr?e, session sportive, coach fictif, cr?neau, r?servation accept?e par le sc?nario, r?capitulatif, Checkout Stripe h?berg? en mode test et retour v?rifi? c?t? serveur. Supabase de d?monstration reste le stockage m?tier via les RPC existants. Aucun compte coach r?el, carte collect?e par GetYourMentor, paiement live, transfert Connect ou notification Telegram. La configuration cloud et l?essai Stripe r?el restent bloqu?s jusqu?? preuve d?isolation de la cible Netlify.",
+      "acceptance": [
+        "Le parcours est int?gr? au site et navigable par pages distinctes jusqu?? une redirection Checkout Stripe h?berg?e en mode test",
+        "L?acceptation du coach fictif est pr?sent?e comme une r?gle simul?e, jamais comme une d?cision d?un coach r?el ou d?une IA",
+        "Le serveur accepte uniquement une r?servation appartenant ? la session, accept?e en simulation, et une cl? Stripe test d?di?e ; cl?s live et objets livemode=true sont refus?s",
+        "Au retour, seul un statut Stripe v?rifi? c?t? serveur avec propri?taire, r?servation, montant et devise correspondants peut confirmer le paiement en base de d?monstration",
+        "Annulation, attente, expiration, incoh?rence ou erreur ne sont jamais affich?es comme paiement r?ussi ; les secrets restent serveur et aucune notification externe n?est envoy?e",
+        "Le vrai Checkout test est contr?l? sur un aper?u Netlify isol? avant publication du parcours sur le domaine d?mo"
+      ],
+      "tests": [
+        "Playwright local avec r?ponses API simul?es : desktop/mobile, navigation multipage, Checkout et retour",
+        "Tests API Stripe simul?s : cl? live, livemode, ownership, montant/devise, ?tat, annulation/expiration et idempotence",
+        "check:types, build, check:client-secret-boundary et check:production-safety",
+        "? faire avant cl?ture : contr?le Supabase runtime, Checkout h?berg? Stripe test sur le contexte isol?, paiement/annulation/expiration/rejeu et absence de fonds r?els"
+      ],
+      "files": [
+        "gym-next/app/api/demo/payment/route.ts",
+        "gym-next/app/api/demo/payment/status/route.ts",
+        "gym-next/app/api/health/route.ts",
+        "gym-next/app/demo/page.tsx",
+        "gym-next/app/demo/coaches/page.tsx",
+        "gym-next/app/demo/coaches/[fixtureKey]/page.tsx",
+        "gym-next/app/demo/reservation/page.tsx",
+        "gym-next/app/demo/reservations/[reservationId]/page.tsx",
+        "gym-next/app/demo/paiement/page.tsx",
+        "gym-next/app/demo/retour-paiement/page.tsx",
+        "gym-next/components/demo/DemoBooking.tsx",
+        "gym-next/components/demo/DemoBooking.module.css",
+        "gym-next/lib/demo-stripe-checkout.ts",
+        "gym-next/tests/demo-booking.spec.ts",
+        "gym-next/tests/demo-stripe-checkout.spec.ts",
+        "gym-next/tests/health.spec.ts"
+      ],
+      "evidence": [
+        "docs/DEMO_RECRUTEUR_STRIPE_TEST_2026-11-22.md",
+        "docs/DEMO_STRIPE_TEST_PREFLIGHT_2026-11-28.md"
+      ],
+      "blocker": "Aucun connecteur Netlify ni CLI Netlify authentifi?e dans cette session. Le site public observ? renvoie /demo 404 et checks.supabase=false / checks.stripe=false. La port?e des variables de branche et les secrets d?di?s ne sont pas v?rifi?s. Aucune cl? ne doit ?tre demand?e dans la conversation.",
+      "next": "Obtenir un acc?s Netlify en lecture permettant d?identifier le site, la branche de d?ploiement et la port?e des variables. Apr?s confirmation de l?isolation, configurer via Netlify le secret sk_test d?di? et les seuls secrets Supabase de d?monstration serveur, d?ployer un aper?u puis ex?cuter la recette Checkout h?berg?e."
     }
   ]
 }
