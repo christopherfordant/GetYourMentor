@@ -3244,8 +3244,8 @@
         "docs/DEMO_RECRUTEUR_STRIPE_TEST_2026-11-22.md",
         "docs/DEMO_STRIPE_TEST_PREFLIGHT_2026-11-28.md"
       ],
-      "blocker": "Le deploiement de l'apercu isole repond /demo 200 et checks.supabase=true / checks.demoStripeTest=true. Un Checkout Stripe test heberge a reussi ; un second Checkout annule a confirme dans l'interface qu'aucun paiement n'etait confirme. Les deux sessions creees pour les controles ont ete effacees. Restent a verifier avant cloture : expiration, rejeu, persistance apres reconnexion et isolation multi-testeur. Le domaine principal et la configuration Production restent inchanges.",
-      "next": "Completer les scenarios Checkout d'expiration et de rejeu sur l'apercu isole, puis controler persistance apres reconnexion, isolation multi-testeur, effacement et absence de notification externe. Ne cloturer qu'apres preuves des criteres restants."
+      "blocker": "Le deploiement de l'apercu isole repond /demo 200 et checks.supabase=true / checks.demoStripeTest=true. Un Checkout Stripe test heberge a reussi ; un second Checkout annule a confirme dans l'interface qu'aucun paiement n'etait confirme. Les deux sessions creees pour les controles ont ete effacees. Le 29 novembre, check:types et 18 tests API/Checkout simules desktop/mobile ont reussi, dont les cas pending/expired et l'idempotency key. Restent les preuves live d'expiration/rejeu, persistance apres reconnexion et isolation multi-testeur. Trois tests UI locaux ont ete omis car le port 3001 etait reserve par le serveur Playwright de VS Code. Le domaine principal et la configuration Production restent inchanges.",
+      "next": "Sur l'apercu isole, verifier l'expiration/rejeu avec le Checkout test heberge, la reconnexion et l'isolation entre deux sessions distinctes. Relancer les tests UI locaux sur un port libre sans interrompre le serveur Playwright existant. Ensuite seulement, revoir les variables Production et la publication du domaine principal. Ne cloturer qu'apres preuves de tous les criteres."
     }
   ]
 }
