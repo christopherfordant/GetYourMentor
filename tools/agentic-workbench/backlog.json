@@ -3185,8 +3185,8 @@
         "docs/DEMO_PUBLIC_DEPLOYMENT_GAP_2026-11-16.md",
         "docs/DEMO_INTEGRATION_SITE_2026-11-22.md"
       ],
-      "blocker": "Le domaine principal https://getyourmentor-demo-20261014.netlify.app repond /demo 404 et checks.supabase=false / checks.stripe=false. L'apercu gym-demo-preview-20261117 repond /demo 200 avec Supabase et Stripe test operationnels, mais GYM-D1.10 reste in_progress pour ses scenarios negatifs et d'isolation. Les variables GYM_DEMO_* de Production sont vides ; aucun deploiement Production n'a ete effectue.",
-      "next": "Apres cloture fondee sur preuves de GYM-D1.10, revoir explicitement les variables dediees a la demonstration dans le contexte Production, confirmer la publication du seul site cible, puis verifier le domaine principal, la navigation depuis le portfolio et le parcours complet. Aucun secret Stripe live."
+      "blocker": "Le domaine principal https://getyourmentor-demo-20261014.netlify.app repond /demo 404 et checks.supabase=false / checks.stripe=false. L'apercu gym-demo-preview-20261117 repond /demo 200 avec Supabase et Stripe test operationnels, mais GYM-D1.10 reste in_progress pour ses scenarios negatifs et d'isolation. L'utilisateur autorise les variables demo en Production ; aucune valeur n'est configuree. Les secrets Netlify du contexte branche sont non relisibles ; le navigateur demande une connexion Supabase et Stripe affiche une verification de connexion du titulaire. Aucun deploiement Production n'a ete effectue.",
+      "next": "Completer les controles live restants de GYM-D1.10. Puis, apres connexion au bon projet Supabase et verification Stripe par le titulaire, creer des valeurs serveur dediees Production (sans elargir les secrets de l'apercu), configurer le seul site cible, executer le preflight et publier le candidat verifie. Aucun secret Stripe live."
     },
     {
       "id": "GYM-D1.10",
